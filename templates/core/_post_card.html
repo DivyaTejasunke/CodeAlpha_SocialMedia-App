@@ -1,0 +1,173 @@
+{% load core_tags %}
+{% comment %}
+  Partial: _post_card.html
+  Required context variables:
+    post          — Post model instance
+    request       — Django request (for auth checks)
+    comment_form  — CommentForm instance
+{% endcomment %}
+
+<article class="ss-card post-card" id="post-{{ post.pk }}">
+
+  <!-- Header -->
+  <div class="post-header d-flex align-items-start justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <a href="{% url 'core:profile' post.author.username %}">
+        {% if post.author.profile.avatar %}
+          <img src="{{ post.author.profile.avatar.url }}" class="avatar avatar-md" alt="">
+        {% else %}
+          <span class="avatar-placeholder avatar-md">{{ post.author.username|slice:":2"|upper }}</span>
+        {% endif %}
+      </a>
+      <div>
+        <a class="post-username" href="{% url 'core:profile' post.author.username %}">
+          {{ post.author.get_full_name|default:post.author.username }}
+        </a>
+        {% if post.author != request.user %}
+          <span class="text-muted-ss" style="font-size:.8rem;"> · @{{ post.author.username }}</span>
+        {% endif %}
+        <div class="d-flex align-items-center gap-2 mt-1">
+          <span class="post-time">{{ post.created_at|timesince }} ago</span>
+          {% if post.is_edited %}
+            <span class="post-edited-badge">edited</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-dot menu (own posts) -->
+    {% if post.author == request.user %}
+    <div class="dropdown">
+      <button class="post-menu-btn" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="bi bi-three-dots"></i>
+      </button>
+      <ul class="dropdown-menu-ss dropdown-menu dropdown-menu-end">
+        <li>
+          <a class="dropdown-item-ss" href="{% url 'core:edit_post' post.pk %}">
+            <i class="bi bi-pencil"></i> Edit
+          </a>
+        </li>
+        <li>
+          <form method="post" action="{% url 'core:delete_post' post.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item-ss danger"
+                    onclick="return confirmAction('Delete this post?')">
+              <i class="bi bi-trash"></i> Delete
+            </button>
+          </form>
+        </li>
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Content -->
+  <div class="post-content">{{ post.content }}</div>
+
+  <!-- Post Image -->
+  {% if post.image %}
+    <img src="{{ post.image.url }}" class="post-image" alt="Post image"
+         onclick="openImage('{{ post.image.url }}')" loading="lazy">
+  {% endif %}
+
+  <!-- Stats -->
+  <div class="post-stats">
+    <span id="likes-display-{{ post.pk }}">
+      {% if post.likes_count > 0 %}
+        ❤️ <span id="likes-count-label-{{ post.pk }}">{{ post.likes_count }}</span>
+        {{ post.likes_count|pluralize:" like,likes" }}
+      {% else %}
+        Be the first to like this
+      {% endif %}
+    </span>
+    <span>
+      <span id="comments-count-{{ post.pk }}">{{ post.comments_count }}</span>
+      comment{{ post.comments_count|pluralize }}
+    </span>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="post-actions">
+    {% if user.is_authenticated %}
+      <!-- Like -->
+      <button class="post-action-btn {% if post|liked_by:user %}liked{% endif %}"
+              onclick="toggleLike(this, {{ post.pk }})">
+        <span class="like-icon">{% if post|liked_by:user %}❤️{% else %}🤍{% endif %}</span>
+        <span class="like-count">{{ post.likes_count }}</span>
+        Like
+      </button>
+
+      <!-- Comment -->
+      <button class="post-action-btn" onclick="toggleComments({{ post.pk }})">
+        💬 Comment
+      </button>
+
+      <!-- Save -->
+      <button class="post-action-btn {% if post|saved_by_user:user %}saved{% endif %}"
+              onclick="toggleSave(this, {{ post.pk }})">
+        <span class="save-icon">{% if post|saved_by_user:user %}🔖{% else %}📄{% endif %}</span>
+        Save
+      </button>
+    {% else %}
+      <a href="{% url 'login' %}?next={{ request.path }}" class="post-action-btn">🤍 Like</a>
+      <a href="{% url 'login' %}?next={{ request.path }}" class="post-action-btn">💬 Comment</a>
+    {% endif %}
+
+    <!-- View Full Post -->
+    <a href="{% url 'core:post_detail' post.pk %}" class="post-action-btn" style="text-decoration:none;">
+      🔗 View
+    </a>
+  </div>
+
+  <!-- Comments Section -->
+  <div class="comments-section" id="comments-section-{{ post.pk }}"
+       style="display:{% if post.comments_count > 0 %}block{% else %}none{% endif %};">
+
+    <div id="comments-list-{{ post.pk }}">
+      {% for comment in post.comments.all %}
+        <div class="comment-item" id="comment-{{ comment.pk }}">
+          <a href="{% url 'core:profile' comment.author.username %}">
+            {% if comment.author.profile.avatar %}
+              <img src="{{ comment.author.profile.avatar.url }}" class="avatar avatar-sm" alt="">
+            {% else %}
+              <span class="avatar-placeholder avatar-sm">{{ comment.author.username|slice:":2"|upper }}</span>
+            {% endif %}
+          </a>
+          <div class="comment-bubble flex-grow-1">
+            <a class="comment-author" href="{% url 'core:profile' comment.author.username %}">
+              {{ comment.author.username }}
+            </a>
+            {% if comment.is_edited %}<span class="post-edited-badge ms-1">edited</span>{% endif %}
+            <p class="comment-text mb-0">{{ comment.content }}</p>
+            <div class="comment-meta d-flex align-items-center gap-2">
+              <span>{{ comment.created_at|timesince }} ago</span>
+              {% if comment.author == user %}
+                <a href="{% url 'core:edit_comment' comment.pk %}" style="font-size:.72rem;color:var(--accent);">Edit</a>
+                <button onclick="deleteComment({{ comment.pk }})"
+                        style="font-size:.72rem;color:var(--danger);background:none;border:none;padding:0;cursor:pointer;">
+                  Delete
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if user.is_authenticated %}
+    <form class="comment-input-row comment-form" data-post-id="{{ post.pk }}">
+      {% csrf_token %}
+      <a href="{% url 'core:profile' user.username %}">
+        {% if user.profile.avatar %}
+          <img src="{{ user.profile.avatar.url }}" class="avatar avatar-sm" alt="">
+        {% else %}
+          <span class="avatar-placeholder avatar-sm">{{ user.username|slice:":2"|upper }}</span>
+        {% endif %}
+      </a>
+      <input type="text" name="content" placeholder="Write a comment…" maxlength="500" autocomplete="off">
+      <button type="submit"><i class="bi bi-send-fill"></i></button>
+    </form>
+    {% endif %}
+  </div>
+
+</article>

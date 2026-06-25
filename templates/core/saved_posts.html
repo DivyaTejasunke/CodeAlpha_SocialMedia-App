@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Saved Posts · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+  <aside class="ss-sidebar-left">
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}"><span class="icon">🏠</span> Home Feed</a>
+        <a href="{% url 'core:saved_posts' %}" class="active"><span class="icon">🔖</span> Saved Posts</a>
+        <a href="{% url 'core:notifications' %}"><span class="icon">🔔</span> Notifications</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ss-main">
+    <div class="ss-card mb-3 px-3 py-3" style="display:flex;align-items:center;gap:.75rem;">
+      <span style="font-size:1.5rem;">🔖</span>
+      <div>
+        <div style="font-weight:800;font-size:1.1rem;">Saved Posts</div>
+        <div style="font-size:.82rem;color:var(--text-muted);">
+          {{ page_obj.paginator.count }} post{{ page_obj.paginator.count|pluralize }} saved
+        </div>
+      </div>
+    </div>
+
+    {% if page_obj.object_list %}
+      {% for post in page_obj %}
+        {% include "core/_post_card.html" with post=post %}
+      {% endfor %}
+
+      {% if page_obj.has_other_pages %}
+      <nav class="ss-pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}">← Prev</a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <span class="current">{{ num }}</span>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}">Next →</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="ss-card">
+        <div class="empty-state">
+          <div class="empty-icon">🔖</div>
+          <h5>No saved posts yet</h5>
+          <p>Tap the 📄 Save button on any post to bookmark it here.</p>
+          <a href="{% url 'core:feed' %}" class="btn-primary-ss">Browse Feed</a>
+        </div>
+      </div>
+    {% endif %}
+  </main>
+
+  <aside class="ss-sidebar-right">
+    <div class="ss-card">
+      <div class="ss-card-header">About Saves</div>
+      <div class="ss-card-body" style="font-size:.85rem;color:var(--text-muted);">
+        <p>Saved posts are private — only you can see them.</p>
+        <p class="mb-0">Tap 📄 on any post to save or unsave it.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

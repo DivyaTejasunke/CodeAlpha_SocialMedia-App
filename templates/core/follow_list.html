@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load core_tags %}
+{% block title %}{{ list_type }} · {{ profile_user.username }} · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+  <aside class="ss-sidebar-left">
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}"><span class="icon">🏠</span> Home Feed</a>
+        <a href="{% url 'core:profile' profile_user.username %}">
+          <span class="icon">←</span> {{ profile_user.username }}'s Profile
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ss-main">
+    <!-- Header -->
+    <div class="ss-card mb-3 px-3 py-3">
+      <div class="d-flex align-items-center gap-3">
+        <a href="{% url 'core:profile' profile_user.username %}">
+          {% if profile_user.profile.avatar %}
+            <img src="{{ profile_user.profile.avatar.url }}" class="avatar avatar-md" alt="">
+          {% else %}
+            <span class="avatar-placeholder avatar-md">{{ profile_user.username|slice:":2"|upper }}</span>
+          {% endif %}
+        </a>
+        <div>
+          <div style="font-weight:800;font-size:1.05rem;">
+            @{{ profile_user.username }}'s {{ list_type }}
+          </div>
+          <div style="font-size:.82rem;color:var(--text-muted);">{{ users|length }} {{ list_type|lower }}</div>
+        </div>
+      </div>
+      <!-- Sub-tabs -->
+      <div class="d-flex gap-2 mt-3">
+        <a href="{% url 'core:followers' profile_user.username %}"
+           class="search-tab-btn {% if list_type == 'Followers' %}active{% endif %}">
+          Followers ({{ profile_user.profile.followers_count }})
+        </a>
+        <a href="{% url 'core:following' profile_user.username %}"
+           class="search-tab-btn {% if list_type == 'Following' %}active{% endif %}">
+          Following ({{ profile_user.profile.following_count }})
+        </a>
+      </div>
+    </div>
+
+    <!-- User List -->
+    <div class="ss-card">
+      {% if users %}
+        {% for person in users %}
+          <div class="follow-list-item">
+            <a href="{% url 'core:profile' person.username %}">
+              {% if person.profile.avatar %}
+                <img src="{{ person.profile.avatar.url }}" class="avatar avatar-md" alt="">
+              {% else %}
+                <span class="avatar-placeholder avatar-md">{{ person.username|slice:":2"|upper }}</span>
+              {% endif %}
+            </a>
+            <div class="flex-grow-1">
+              <a class="follow-list-name" href="{% url 'core:profile' person.username %}">
+                {{ person.get_full_name|default:person.username }}
+              </a>
+              <div class="follow-list-bio">
+                @{{ person.username }}
+                {% if person.profile.bio %}· {{ person.profile.bio|truncatechars:50 }}{% endif %}
+              </div>
+              <div style="font-size:.74rem;color:var(--text-muted);">
+                {{ person.profile.followers_count }} follower{{ person.profile.followers_count|pluralize }}
+                · {{ person.profile.posts_count }} post{{ person.profile.posts_count|pluralize }}
+              </div>
+            </div>
+
+            {% if request.user.is_authenticated and request.user != person %}
+              <button class="follow-btn {% if request.user|is_following:person %}unfollow{% endif %}"
+                      onclick="toggleFollow(this, '{{ person.username }}')">
+                {% if request.user|is_following:person %}Following ✓{% else %}Follow{% endif %}
+              </button>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">👥</div>
+          <h5>Nobody here yet</h5>
+          {% if list_type == 'Followers' %}
+            <p>{{ profile_user.username }} doesn't have any followers yet.</p>
+          {% else %}
+            <p>{{ profile_user.username }} isn't following anyone yet.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <aside class="ss-sidebar-right"></aside>
+</div>
+{% endblock %}

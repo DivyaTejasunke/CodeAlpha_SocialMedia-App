@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Explore · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+  <aside class="ss-sidebar-left">
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}"><span class="icon">🏠</span> Home Feed</a>
+        <a href="{% url 'core:explore' %}" class="active"><span class="icon">🧭</span> Explore</a>
+        <a href="{% url 'core:search' %}"><span class="icon">🔍</span> Search</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ss-main">
+    <div class="ss-card mb-3 px-3 py-3">
+      <div style="font-weight:800;font-size:1.1rem;">🧭 Explore All Posts</div>
+      <div style="font-size:.82rem;color:var(--text-muted);">
+        Discover what everyone is sharing on SocialSpace
+      </div>
+    </div>
+
+    {% if page_obj.object_list %}
+      {% for post in page_obj %}
+        {% include "core/_post_card.html" with post=post %}
+      {% endfor %}
+
+      {% if page_obj.has_other_pages %}
+      <nav class="ss-pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}">← Prev</a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <span class="current">{{ num }}</span>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}">Next →</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="ss-card">
+        <div class="empty-state">
+          <div class="empty-icon">🌱</div>
+          <h5>No posts yet</h5>
+          <p>Be the first to share something!</p>
+          {% if user.is_authenticated %}
+            <a href="{% url 'core:feed' %}" class="btn-primary-ss">Create a Post</a>
+          {% else %}
+            <a href="{% url 'register' %}" class="btn-primary-ss">Join SocialSpace</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </main>
+
+  <aside class="ss-sidebar-right">
+    <div class="ss-card">
+      <div class="ss-card-header">Quick Links</div>
+      <div class="sidebar-nav py-1">
+        <a href="{% url 'core:search' %}"><span class="icon">🔍</span> Search</a>
+        <a href="{% url 'core:notifications' %}"><span class="icon">🔔</span> Notifications</a>
+        <a href="{% url 'core:saved_posts' %}"><span class="icon">🔖</span> Saved</a>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

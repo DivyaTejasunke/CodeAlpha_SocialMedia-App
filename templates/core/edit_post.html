@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Edit Post · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+  <aside class="ss-sidebar-left">
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}"><span class="icon">🏠</span> Home</a>
+        <a href="{% url 'core:post_detail' post.pk %}"><span class="icon">←</span> Back to Post</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ss-main">
+    <div class="ss-card">
+      <div class="ss-card-header">✏️ Edit Post</div>
+      <div class="ss-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label text-muted-ss">Content</label>
+            <textarea name="content" class="ss-form-control" rows="6" id="id_content"
+                      maxlength="2000">{{ form.content.value|default:'' }}</textarea>
+            <div class="d-flex justify-content-between mt-1">
+              <div style="color:var(--danger);font-size:.8rem;">
+                {{ form.content.errors.0 }}
+              </div>
+              <span class="char-counter" id="postCharCounter"></span>
+            </div>
+          </div>
+
+          {% if post.image %}
+          <div class="mb-3">
+            <label class="form-label text-muted-ss">Current Image</label>
+            <div>
+              <img src="{{ post.image.url }}" style="max-height:200px;border-radius:8px;object-fit:cover;" alt="">
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="mb-4">
+            <label class="form-label text-muted-ss">📎 Replace Image (optional)</label>
+            <input type="file" name="image" accept="image/*" class="ss-form-control">
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn-primary-ss">Save Changes</button>
+            <a href="{% url 'core:post_detail' post.pk %}" class="btn-outline-ss">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <aside class="ss-sidebar-right"></aside>
+</div>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+  <aside class="ss-sidebar-left">
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}"><span class="icon">🏠</span> Home Feed</a>
+        <a href="{% url 'core:profile' user.username %}"><span class="icon">👤</span> My Profile</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ss-main">
+    <div class="ss-card mb-3">
+      <div class="ss-card-header">⚙️ Edit Profile</div>
+      <div class="ss-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <!-- Current Avatar Preview -->
+          <div class="text-center mb-4">
+            {% if user.profile.avatar %}
+              <img src="{{ user.profile.avatar.url }}" id="avatarPreview"
+                   class="avatar avatar-xl mx-auto d-block" alt="">
+            {% else %}
+              <span class="avatar-placeholder avatar-xl mx-auto"
+                    id="avatarPreview"
+                    style="display:flex;align-items:center;justify-content:center;">
+                {{ user.username|slice:":2"|upper }}
+              </span>
+            {% endif %}
+            <label class="btn-outline-ss mt-3" style="cursor:pointer;display:inline-block;">
+              📷 Change Photo
+              <input type="file" name="avatar" accept="image/*" style="display:none;"
+                     onchange="previewAvatar(this)">
+            </label>
+          </div>
+
+          <div class="row g-3">
+            <!-- User fields -->
+            <div class="col-md-6">
+              <label class="form-label text-muted-ss">First Name</label>
+              <input type="text" name="first_name" class="ss-form-control"
+                     value="{{ user_form.first_name.value|default:'' }}"
+                     placeholder="First name">
+              {% if user_form.first_name.errors %}
+                <div style="color:var(--danger);font-size:.8rem;">{{ user_form.first_name.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted-ss">Last Name</label>
+              <input type="text" name="last_name" class="ss-form-control"
+                     value="{{ user_form.last_name.value|default:'' }}"
+                     placeholder="Last name">
+            </div>
+            <div class="col-12">
+              <label class="form-label text-muted-ss">Email Address</label>
+              <input type="email" name="email" class="ss-form-control"
+                     value="{{ user_form.email.value|default:'' }}"
+                     placeholder="you@example.com">
+              {% if user_form.email.errors %}
+                <div style="color:var(--danger);font-size:.8rem;">{{ user_form.email.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <hr style="border-color:var(--border);">
+              <div style="font-size:.82rem;color:var(--text-muted);margin-bottom:.75rem;">Profile Details</div>
+            </div>
+
+            <!-- Profile fields -->
+            <div class="col-12">
+              <label class="form-label text-muted-ss">Bio</label>
+              <textarea name="bio" class="ss-form-control" rows="4"
+                        maxlength="500"
+                        placeholder="Tell everyone a little about yourself…">{{ profile_form.bio.value|default:'' }}</textarea>
+              <div style="text-align:right;font-size:.75rem;color:var(--text-muted);">Max 500 characters</div>
+              {% if profile_form.bio.errors %}
+                <div style="color:var(--danger);font-size:.8rem;">{{ profile_form.bio.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted-ss">📍 Location</label>
+              <input type="text" name="location" class="ss-form-control"
+                     value="{{ profile_form.location.value|default:'' }}"
+                     placeholder="City, Country">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted-ss">🔗 Website</label>
+              <input type="url" name="website" class="ss-form-control"
+                     value="{{ profile_form.website.value|default:'' }}"
+                     placeholder="https://yourwebsite.com">
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn-primary-ss">Save Changes</button>
+            <a href="{% url 'core:profile' user.username %}" class="btn-outline-ss">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="ss-card">
+      <div class="ss-card-header">🔐 Password & Security</div>
+      <div class="ss-card-body">
+        <p style="font-size:.9rem;color:var(--text-muted);">
+          Want to change your password?
+        </p>
+        <a href="{% url 'password_reset' %}" class="btn-outline-ss">Reset Password via Email</a>
+      </div>
+    </div>
+  </main>
+
+  <aside class="ss-sidebar-right">
+    <div class="ss-card">
+      <div class="ss-card-header">💡 Tips</div>
+      <div class="ss-card-body" style="font-size:.85rem;color:var(--text-muted);">
+        <ul class="list-unstyled mb-0">
+          <li class="mb-2">✅ Add a profile photo so people recognize you</li>
+          <li class="mb-2">✅ Write a bio to let others know who you are</li>
+          <li class="mb-2">✅ Add your location and website link</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewAvatar(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const preview = document.getElementById('avatarPreview');
+      if (preview.tagName === 'IMG') {
+        preview.src = e.target.result;
+      } else {
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.className = 'avatar avatar-xl mx-auto d-block';
+        img.id = 'avatarPreview';
+        preview.replaceWith(img);
+      }
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

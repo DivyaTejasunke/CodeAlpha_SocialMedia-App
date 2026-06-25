@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Notifications · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+  <aside class="ss-sidebar-left">
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}"><span class="icon">🏠</span> Home Feed</a>
+        <a href="{% url 'core:notifications' %}" class="active"><span class="icon">🔔</span> Notifications</a>
+        <a href="{% url 'core:saved_posts' %}"><span class="icon">🔖</span> Saved Posts</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ss-main">
+    <div class="ss-card">
+      <div class="ss-card-header d-flex align-items-center justify-content-between">
+        <span>🔔 Notifications</span>
+        {% if page_obj.object_list %}
+          <span style="font-size:.78rem;font-weight:400;color:var(--text-muted);">
+            All marked as read
+          </span>
+        {% endif %}
+      </div>
+
+      {% if page_obj.object_list %}
+        {% for notif in page_obj %}
+          <div class="notif-item {% if not notif.is_read %}unread{% endif %}">
+            <!-- Sender Avatar -->
+            <a href="{% url 'core:profile' notif.sender.username %}">
+              {% if notif.sender.profile.avatar %}
+                <img src="{{ notif.sender.profile.avatar.url }}" class="avatar avatar-sm" alt="">
+              {% else %}
+                <span class="avatar-placeholder avatar-sm">{{ notif.sender.username|slice:":2"|upper }}</span>
+              {% endif %}
+            </a>
+
+            <!-- Icon -->
+            <div class="notif-icon">{{ notif.get_icon }}</div>
+
+            <!-- Text -->
+            <div class="notif-text flex-grow-1">
+              <strong>
+                <a href="{% url 'core:profile' notif.sender.username %}" style="color:var(--text);">
+                  {{ notif.sender.username }}
+                </a>
+              </strong>
+              {{ notif.get_message }}
+              {% if notif.post %}
+                —
+                <a href="{% url 'core:post_detail' notif.post.pk %}" style="color:var(--accent);">
+                  view post
+                </a>
+              {% endif %}
+              <div class="notif-time">{{ notif.created_at|timesince }} ago</div>
+            </div>
+
+            {% if not notif.is_read %}
+              <div class="notif-dot"></div>
+            {% endif %}
+          </div>
+        {% endfor %}
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <nav class="ss-pagination" style="border-top:1px solid var(--border);padding-top:1rem;">
+          {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}">← Newer</a>
+          {% endif %}
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}">Older →</a>
+          {% endif %}
+        </nav>
+        {% endif %}
+
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">🔔</div>
+          <h5>No notifications yet</h5>
+          <p>When someone likes or comments on your posts, or follows you, you'll see it here.</p>
+          <a href="{% url 'core:explore' %}" class="btn-primary-ss">Explore Posts</a>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <aside class="ss-sidebar-right">
+    <div class="ss-card">
+      <div class="ss-card-header">Notification Types</div>
+      <div class="ss-card-body" style="font-size:.85rem;color:var(--text-muted);">
+        <p class="mb-1">❤️ Someone liked your post</p>
+        <p class="mb-1">💬 Someone commented on your post</p>
+        <p class="mb-0">👤 Someone started following you</p>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load core_tags %}
+{% block title %}{% if query %}Search: {{ query }}{% else %}Search{% endif %} · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+  <aside class="ss-sidebar-left">
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}"><span class="icon">🏠</span> Home Feed</a>
+        <a href="{% url 'core:explore' %}"><span class="icon">🧭</span> Explore</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ss-main">
+    <!-- Search Bar -->
+    <div class="ss-card mb-3">
+      <div class="ss-card-body">
+        <form method="get" action="{% url 'core:search' %}" class="search-bar-large">
+          <div class="input-group">
+            <input type="text" name="q" value="{{ query }}"
+                   placeholder="Search posts, people, topics…"
+                   class="form-control" autofocus>
+            <button type="submit" class="btn-primary-ss" style="border-radius:0 20px 20px 0;padding:.5rem 1.2rem;">
+              🔍 Search
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% if query %}
+      <!-- Result tabs -->
+      <div class="ss-card mb-3 px-3 py-2">
+        <div class="d-flex gap-2 align-items-center">
+          <button class="search-tab-btn active" id="tabPosts" onclick="showTab('posts')">
+            📝 Posts ({{ posts|length }})
+          </button>
+          <button class="search-tab-btn" id="tabPeople" onclick="showTab('people')">
+            👤 People ({{ users|length }})
+          </button>
+        </div>
+      </div>
+
+      <!-- Posts Results -->
+      <div id="resultsPosts">
+        {% if posts %}
+          {% for post in posts %}
+            {% include "core/_post_card.html" with post=post %}
+          {% endfor %}
+        {% else %}
+          <div class="ss-card">
+            <div class="empty-state">
+              <div class="empty-icon">🔍</div>
+              <h5>No posts found</h5>
+              <p>No posts match "<strong>{{ query }}</strong>"</p>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- People Results -->
+      <div id="resultsPeople" style="display:none;">
+        {% if users %}
+          <div class="ss-card">
+            {% for person in users %}
+              <div class="follow-list-item">
+                <a href="{% url 'core:profile' person.username %}">
+                  {% if person.profile.avatar %}
+                    <img src="{{ person.profile.avatar.url }}" class="avatar avatar-md" alt="">
+                  {% else %}
+                    <span class="avatar-placeholder avatar-md">{{ person.username|slice:":2"|upper }}</span>
+                  {% endif %}
+                </a>
+                <div class="flex-grow-1">
+                  <a class="follow-list-name" href="{% url 'core:profile' person.username %}">
+                    {{ person.get_full_name|default:person.username }}
+                  </a>
+                  <div class="follow-list-bio">@{{ person.username }}
+                    {% if person.profile.bio %} · {{ person.profile.bio|truncatechars:60 }}{% endif %}
+                  </div>
+                  <div style="font-size:.75rem;color:var(--text-muted);">
+                    {{ person.profile.followers_count }} follower{{ person.profile.followers_count|pluralize }}
+                    · {{ person.profile.posts_count }} post{{ person.profile.posts_count|pluralize }}
+                  </div>
+                </div>
+                {% if user.is_authenticated and user != person %}
+                  <button class="follow-btn {% if user|is_following:person %}unfollow{% endif %}"
+                          onclick="toggleFollow(this, '{{ person.username }}')">
+                    {% if user|is_following:person %}Following ✓{% else %}Follow{% endif %}
+                  </button>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="ss-card">
+            <div class="empty-state">
+              <div class="empty-icon">👤</div>
+              <h5>No people found</h5>
+              <p>No users match "<strong>{{ query }}</strong>"</p>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+
+    {% else %}
+      <!-- Empty search state -->
+      <div class="ss-card">
+        <div class="empty-state">
+          <div class="empty-icon">🔭</div>
+          <h5>Search SocialSpace</h5>
+          <p>Find posts by content, or discover people by username or name.</p>
+        </div>
+      </div>
+    {% endif %}
+  </main>
+
+  <aside class="ss-sidebar-right">
+    {% if query %}
+    <div class="ss-card">
+      <div class="ss-card-header">Search Tips</div>
+      <div class="ss-card-body" style="font-size:.83rem;color:var(--text-muted);">
+        <p class="mb-1">🔍 <strong>Finding posts:</strong> search by keywords in post content</p>
+        <p class="mb-1">👤 <strong>Finding people:</strong> search by username or full name</p>
+        <p class="mb-0">💡 Try shorter or different keywords for more results</p>
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(tab) {
+  document.getElementById('resultsPosts').style.display  = tab === 'posts'  ? 'block' : 'none';
+  document.getElementById('resultsPeople').style.display = tab === 'people' ? 'block' : 'none';
+  document.getElementById('tabPosts').classList.toggle('active',  tab === 'posts');
+  document.getElementById('tabPeople').classList.toggle('active', tab === 'people');
+}
+</script>
+{% endblock %}

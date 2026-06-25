@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}{{ profile_user.username }} · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+  <aside class="ss-sidebar-left">
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}"><span class="icon">🏠</span> Home Feed</a>
+        <a href="{% url 'core:explore' %}"><span class="icon">🧭</span> Explore</a>
+        <a href="{% url 'core:notifications' %}"><span class="icon">🔔</span> Notifications</a>
+        <a href="{% url 'core:saved_posts' %}"><span class="icon">🔖</span> Saved</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ss-main">
+    <!-- Profile Hero Card -->
+    <div class="ss-card mb-3">
+      <div class="profile-hero"></div>
+      <div class="profile-info">
+        <!-- Avatar -->
+        <div class="profile-avatar-wrap">
+          {% if profile_user.profile.avatar %}
+            <img src="{{ profile_user.profile.avatar.url }}" class="avatar avatar-xl" alt="">
+          {% else %}
+            <span class="avatar-placeholder avatar-xl">{{ profile_user.username|slice:":2"|upper }}</span>
+          {% endif %}
+        </div>
+
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+          <div>
+            <div class="profile-name">{{ profile_user.get_full_name|default:profile_user.username }}</div>
+            <div class="profile-username">@{{ profile_user.username }}</div>
+            {% if profile_user.profile.bio %}
+              <p class="profile-bio mt-2">{{ profile_user.profile.bio }}</p>
+            {% endif %}
+            <div class="profile-meta mt-1">
+              {% if profile_user.profile.location %}
+                <span>📍 {{ profile_user.profile.location }}</span>
+              {% endif %}
+              {% if profile_user.profile.website %}
+                <span>🔗 <a href="{{ profile_user.profile.website }}" target="_blank" rel="noopener">
+                  {{ profile_user.profile.website|truncatechars:30 }}
+                </a></span>
+              {% endif %}
+              <span>📅 Joined {{ profile_user.date_joined|date:"M Y" }}</span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="d-flex gap-2 align-items-center mt-2">
+            {% if user == profile_user %}
+              <a href="{% url 'core:edit_profile' %}" class="btn-outline-ss">✏️ Edit Profile</a>
+            {% elif user.is_authenticated %}
+              <button class="follow-btn {% if is_following %}unfollow{% endif %}"
+                      id="follow-btn-{{ profile_user.username }}"
+                      onclick="toggleFollow(this, '{{ profile_user.username }}')">
+                {% if is_following %}Following ✓{% else %}Follow{% endif %}
+              </button>
+            {% else %}
+              <a href="{% url 'login' %}" class="btn-primary-ss">Follow</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="profile-stats mt-3">
+          <div class="stat-item">
+            <span class="stat-value">{{ profile_user.profile.posts_count }}</span>
+            <span class="stat-label">Posts</span>
+          </div>
+          <a class="stat-item text-decoration-none" href="{% url 'core:followers' profile_user.username %}">
+            <span class="stat-value" id="followers-count-{{ profile_user.username }}">
+              {{ profile_user.profile.followers_count }}
+            </span>
+            <span class="stat-label">Followers</span>
+          </a>
+          <a class="stat-item text-decoration-none" href="{% url 'core:following' profile_user.username %}">
+            <span class="stat-value">{{ profile_user.profile.following_count }}</span>
+            <span class="stat-label">Following</span>
+          </a>
+          <div class="stat-item">
+            <span class="stat-value">{{ profile_user.profile.total_likes_received }}</span>
+            <span class="stat-label">Likes ❤️</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Posts Tab -->
+    <div class="ss-card mb-2 px-3 py-2">
+      <div class="ss-tabs d-flex">
+        <button class="ss-tab-btn active">📝 Posts ({{ profile_user.profile.posts_count }})</button>
+      </div>
+    </div>
+
+    <!-- Posts List -->
+    {% if page_obj.object_list %}
+      {% for post in page_obj %}
+        {% include "core/_post_card.html" with post=post %}
+      {% endfor %}
+
+      {% if page_obj.has_other_pages %}
+      <nav class="ss-pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}">← Prev</a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <span class="current">{{ num }}</span>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}">Next →</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="ss-card">
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <h5>No posts yet</h5>
+          {% if user == profile_user %}
+            <p>Share something with your followers!</p>
+          {% else %}
+            <p>{{ profile_user.username }} hasn't posted yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </main>
+
+  <!-- Right Sidebar — Followers Preview -->
+  <aside class="ss-sidebar-right">
+    {% if followers %}
+    <div class="ss-card mb-3">
+      <div class="ss-card-header">
+        Followers
+        <a href="{% url 'core:followers' profile_user.username %}" class="float-end text-accent" style="font-size:.8rem;font-weight:400;">See all</a>
+      </div>
+      {% for follow in followers|slice:":6" %}
+        <div class="suggestion-item">
+          <a href="{% url 'core:profile' follow.follower.username %}">
+            {% if follow.follower.profile.avatar %}
+              <img src="{{ follow.follower.profile.avatar.url }}" class="avatar avatar-sm" alt="">
+            {% else %}
+              <span class="avatar-placeholder avatar-sm">{{ follow.follower.username|slice:":2"|upper }}</span>
+            {% endif %}
+          </a>
+          <div>
+            <div class="sug-name">{{ follow.follower.username }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

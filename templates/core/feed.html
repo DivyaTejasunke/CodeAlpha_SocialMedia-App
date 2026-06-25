@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% load static core_tags %}
+
+{% block title %}Home · SocialSpace{% endblock %}
+
+{% block content %}
+<div class="ss-layout">
+
+  <!-- ═══ LEFT SIDEBAR ══════════════════════════════════════════════════════ -->
+  <aside class="ss-sidebar-left">
+    <!-- Mini Profile -->
+    <div class="ss-card mb-3">
+      <a class="sidebar-profile-mini" href="{% url 'core:profile' user.username %}">
+        {% if user.profile.avatar %}
+          <img src="{{ user.profile.avatar.url }}" class="avatar avatar-md" alt="">
+        {% else %}
+          <span class="avatar-placeholder avatar-md">{{ user.username|slice:":2"|upper }}</span>
+        {% endif %}
+        <div>
+          <div class="mini-name">{{ user.get_full_name|default:user.username }}</div>
+          <div class="mini-username">@{{ user.username }}</div>
+        </div>
+      </a>
+      <div class="d-flex justify-content-around text-center py-2 border-top" style="border-color:var(--border)!important;">
+        <div>
+          <div class="fw-800" style="color:var(--text);">{{ user.profile.posts_count }}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);">Posts</div>
+        </div>
+        <div>
+          <a href="{% url 'core:followers' user.username %}" style="text-decoration:none;">
+            <div class="fw-800" style="color:var(--text);">{{ user.profile.followers_count }}</div>
+            <div style="font-size:.72rem;color:var(--text-muted);">Followers</div>
+          </a>
+        </div>
+        <div>
+          <a href="{% url 'core:following' user.username %}" style="text-decoration:none;">
+            <div class="fw-800" style="color:var(--text);">{{ user.profile.following_count }}</div>
+            <div style="font-size:.72rem;color:var(--text-muted);">Following</div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="ss-card mb-3">
+      <div class="sidebar-nav py-2">
+        <a href="{% url 'core:feed' %}" class="{% if request.resolver_match.url_name == 'feed' %}active{% endif %}">
+          <span class="icon">🏠</span> Home Feed
+        </a>
+        <a href="{% url 'core:explore' %}">
+          <span class="icon">🧭</span> Explore
+        </a>
+        <a href="{% url 'core:notifications' %}">
+          <span class="icon">🔔</span> Notifications
+          {% if unread_notifications_count > 0 %}
+            <span class="ms-auto notif-badge" style="position:static;">{{ unread_notifications_count }}</span>
+          {% endif %}
+        </a>
+        <a href="{% url 'core:saved_posts' %}">
+          <span class="icon">🔖</span> Saved Posts
+        </a>
+        <a href="{% url 'core:edit_profile' %}">
+          <span class="icon">⚙️</span> Settings
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN FEED ═════════════════════════════════════════════════════════ -->
+  <main class="ss-main">
+
+    <!-- Create Post Card -->
+    <div class="ss-card create-post-card d-none d-md-block mb-3">
+      <div class="ss-card-body">
+        <form method="post" action="{% url 'core:create_post' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="d-flex gap-2 align-items-start">
+            {% if user.profile.avatar %}
+              <img src="{{ user.profile.avatar.url }}" class="avatar avatar-md mt-1" alt="">
+            {% else %}
+              <span class="avatar-placeholder avatar-md mt-1">{{ user.username|slice:":2"|upper }}</span>
+            {% endif %}
+            <div class="flex-grow-1">
+              <textarea name="content" class="ss-form-control mb-2" rows="3"
+                        id="id_content" placeholder="What's on your mind, {{ user.first_name|default:user.username }}?"
+                        maxlength="2000"></textarea>
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                  <label class="btn-outline-ss" style="cursor:pointer;padding:.3rem .8rem;font-size:.82rem;">
+                    <i class="bi bi-image me-1"></i>Photo
+                    <input type="file" name="image" accept="image/*" style="display:none;" onchange="this.nextElementSibling.textContent=this.files[0]?.name||''">
+                    <span style="font-size:.75rem;color:var(--text-muted);margin-left:.4rem;"></span>
+                  </label>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="char-counter" id="postCharCounter">2000 chars remaining</span>
+                  <button type="submit" class="btn-primary-ss">Post</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Feed Posts -->
+    {% if page_obj.object_list %}
+      {% for post in page_obj %}
+        {% include "core/_post_card.html" with post=post %}
+      {% endfor %}
+
+      <!-- Pagination -->
+      {% if page_obj.has_other_pages %}
+      <nav class="ss-pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}">← Prev</a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <span class="current">{{ num }}</span>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}">Next →</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+
+    {% else %}
+      <div class="ss-card">
+        <div class="empty-state">
+          <div class="empty-icon">🌱</div>
+          <h5>Your feed is empty</h5>
+          <p>Follow some people to see their posts here, or share something yourself!</p>
+          <a href="{% url 'core:explore' %}" class="btn-primary-ss">Explore Posts</a>
+        </div>
+      </div>
+    {% endif %}
+  </main>
+
+  <!-- ═══ RIGHT SIDEBAR ═════════════════════════════════════════════════════ -->
+  <aside class="ss-sidebar-right">
+
+    <!-- People to Follow -->
+    {% if suggestions %}
+    <div class="ss-card mb-3">
+      <div class="ss-card-header">👥 People to Follow</div>
+      {% for sug in suggestions %}
+        <div class="suggestion-item">
+          <a href="{% url 'core:profile' sug.username %}">
+            {% if sug.profile.avatar %}
+              <img src="{{ sug.profile.avatar.url }}" class="avatar avatar-sm" alt="">
+            {% else %}
+              <span class="avatar-placeholder avatar-sm">{{ sug.username|slice:":2"|upper }}</span>
+            {% endif %}
+          </a>
+          <div>
+            <a class="sug-name" href="{% url 'core:profile' sug.username %}">{{ sug.username }}</a>
+            <div class="sug-meta">{{ sug.profile.followers_count }} follower{{ sug.profile.followers_count|pluralize }}</div>
+          </div>
+          <button class="follow-btn-sm {% if request.user|is_following:sug %}following{% endif %}"
+                  onclick="toggleFollow(this, '{{ sug.username }}')">
+            {% if request.user|is_following:sug %}Following ✓{% else %}Follow{% endif %}
+          </button>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Trending Posts -->
+    {% if trending %}
+    <div class="ss-card mb-3">
+      <div class="ss-card-header">🔥 Trending</div>
+      {% for post in trending %}
+        <a class="trending-item" href="{% url 'core:post_detail' post.pk %}">
+          <span class="trending-rank">{{ forloop.counter }}</span>
+          <div>
+            <div class="trending-text">{{ post.content|truncatechars:50 }}</div>
+            <div class="trending-likes">❤️ {{ post.like_count }} likes · @{{ post.author.username }}</div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Footer links -->
+    <div class="ss-card">
+      <div class="ss-card-body" style="font-size:.75rem;color:var(--text-muted);">
+        <div class="mb-2">
+          <a href="{% url 'core:explore' %}" style="color:var(--text-muted);margin-right:.5rem;">Explore</a>
+          <a href="{% url 'core:search' %}" style="color:var(--text-muted);margin-right:.5rem;">Search</a>
+        </div>
+        <div>© 2025 SocialSpace · Built with Django 🐍</div>
+      </div>
+    </div>
+
+  </aside>
+</div>
+{% endblock %}
